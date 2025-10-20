@@ -20,41 +20,85 @@ then we are really animating between 100.0 and 400.0 with a shared trailing text
 
 If these assumptions are not met, the text will be changed without animation.
 
-You just need the AnimatedLabel.h/m and everything else is for testing purposes. Try something
-like this
+## Usage
 
-    [UIView animateWithDuration:0.4 animations:^{
-       self.animatedLabel.text = @"400 apples";
-    }];
+**Objective-C:** You just need AnimatedLabel.h/m and AnimView.h/m
 
-AnimatedLabel will determine the duration and kind of animation from the regular UIView animations, 
+```objc
+[UIView animateWithDuration:0.4 animations:^{
+   self.animatedLabel.text = @"400 apples";
+}];
+```
+
+**Swift:** You just need AnimatedLabel.swift and AnimView.swift
+
+```swift
+UIView.animate(withDuration: 0.4) {
+    self.animatedLabel.text = "400 apples"
+}
+```
+
+AnimatedLabel will determine the duration and kind of animation from the regular UIView animations,
 such that you can animate along with other things and even do spring-animations. 
 This is implemented by changing a internal view and then looking at the corresponding property on 
 the presentation-layer to figure out where in the animation we are from start (0) to end (1). 
 This work is done on the run-loop and keeps going until animation position has not changed for a while,
 which is not necesarily when we reach 1. 
 
-AnimatedLabel is made to allow other kinds of text interpolations. You override
+## Customization
 
-    -(id)animationContextFrom:(NSString*)sourceText to:(NSString*)targetText;
-to make the logic that determines whether animation is possible at all and to
-perform any precalculations that would be used when calculating the interpolated
-text (which will be done many times). You return nil when there should be no animation
-and otherwise any object that suits you.
+AnimatedLabel is made to allow other kinds of text interpolations.
 
-To calculate the actual text you override
+**Objective-C:**
+```objc
+-(id)animationContextFrom:(NSString*)sourceText to:(NSString*)targetText;
+```
 
-    -(NSString*)textAtRatio:(CGFloat)ratio context:(id)context
-                      from:(NSString*)sourceText to:(NSString*)targetText;
-where ratio starts at 0.0 and ends at 1.0 but might reach outside this interval during spring animations.
+**Swift:**
+```swift
+func animationContext(from sourceText: String, to targetText: String) -> Any?
+```
 
-The inner workings that allows 
-making changes that follow UIView animations can be found as a UIView extension in AnimView and can be used to make other kinds of UIView drivens animations on non-animatable properties.
-As a simple example one could animate how text changes from empty to non-empty by adding one character 
-at a time with something like:
+Override this method to determine whether animation is possible and to perform any precalculations
+that would be used when calculating the interpolated text (which will be done many times).
+Return nil when there should be no animation and otherwise any object that suits you.
 
-    [label change:^(CGFloat ratio) {
-       label.text = [text substringToIndex: ratio * text.length];
-    }];
+To calculate the actual text you override:
+
+**Objective-C:**
+```objc
+-(NSString*)textAtRatio:(CGFloat)ratio context:(id)context
+                   from:(NSString*)sourceText to:(NSString*)targetText;
+```
+
+**Swift:**
+```swift
+func text(atRatio ratio: CGFloat, context: Any,
+          from sourceText: String, to targetText: String) -> String
+```
+
+The ratio starts at 0.0 and ends at 1.0 but might reach outside this interval during spring animations.
+
+## AnimView Extension
+
+The inner workings that allow making changes that follow UIView animations can be found as a UIView
+extension in AnimView and can be used to make other kinds of UIView driven animations on non-animatable properties.
+
+As a simple example, you could animate how text changes from empty to non-empty by adding one character at a time:
+
+**Objective-C:**
+```objc
+[label change:^(CGFloat ratio) {
+   label.text = [text substringToIndex: ratio * text.length];
+}];
+```
+
+**Swift:**
+```swift
+label.change { ratio in
+    let index = text.index(text.startIndex, offsetBy: Int(ratio * CGFloat(text.count)))
+    label.text = String(text[..<index])
+}
+```
 
 You can reach me as [@palmin](https://twitter.com/palmin) on Twitter.
